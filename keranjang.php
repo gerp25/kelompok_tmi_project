@@ -2,6 +2,7 @@
 session_start();
 require_once 'database/koneksi.php';
 
+// Logika Hapus Item dari Keranjang
 if (isset($_GET['hapus'])) {
     $id_hapus = $_GET['hapus'];
     foreach ($_SESSION['keranjang'] as $key => $item) {
@@ -12,6 +13,31 @@ if (isset($_GET['hapus'])) {
     }
 
     $_SESSION['keranjang'] = array_values($_SESSION['keranjang']);
+    header("Location: keranjang.php");
+    exit();
+}
+
+// Logika Tambah / Kurang Quantity langsung di Keranjang
+if (isset($_GET['aksi_qty']) && isset($_GET['id_menu'])) {
+    $aksi_qty = $_GET['aksi_qty'];
+    $id_menu_target = $_GET['id_menu'];
+
+    foreach ($_SESSION['keranjang'] as $key => $item) {
+        if ($item['id_menu'] == $id_menu_target) {
+            if ($aksi_qty === 'tambah') {
+                $_SESSION['keranjang'][$key]['qty'] += 1;
+            } elseif ($aksi_qty === 'kurang') {
+                $_SESSION['keranjang'][$key]['qty'] -= 1;
+                // Jika qty dikurangi hingga 0 atau kurang, otomatis hapus menu dari keranjang
+                if ($_SESSION['keranjang'][$key]['qty'] <= 0) {
+                    unset($_SESSION['keranjang'][$key]);
+                    $_SESSION['keranjang'] = array_values($_SESSION['keranjang']);
+                }
+            }
+            break;
+        }
+    }
+
     header("Location: keranjang.php");
     exit();
 }
@@ -84,6 +110,18 @@ if (isset($_GET['hapus'])) {
             color: #d32f2f;
             font-weight: bold;
         }
+        /* Kontrol Quantity di Tabel */
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .qty-value {
+            min-width: 24px;
+            text-align: center;
+            font-weight: bold;
+        }
     </style>
 </head>
 
@@ -136,11 +174,21 @@ if (isset($_GET['hapus'])) {
                                             $total_belanja += $subtotal;
                                         ?>
                                             <tr>
-                                                <td><?= htmlspecialchars($item['nama_menu']); ?></td>
-                                                <td class="text-center">Rp <?= number_format($item['harga'], 0, ',', '.'); ?></td>
-                                                <td class="text-center"><?= $item['qty']; ?></td>
-                                                <td class="text-right">Rp <?= number_format($subtotal, 0, ',', '.'); ?></td>
-                                                <td class="text-center">
+                                                <td style="vertical-align: middle;"><?= htmlspecialchars($item['nama_menu']); ?></td>
+                                                <td class="text-center" style="vertical-align: middle;">Rp <?= number_format($item['harga'], 0, ',', '.'); ?></td>
+                                                <td class="text-center" style="vertical-align: middle;">
+                                                    <div class="qty-control">
+                                                        <a href="keranjang.php?aksi_qty=kurang&id_menu=<?= $item['id_menu']; ?>" class="btn btn-default btn-xs waves-effect" title="Kurangi Jumlah">
+                                                            <i class="material-icons" style="font-size: 14px;">remove</i>
+                                                        </a>
+                                                        <span class="qty-value"><?= $item['qty']; ?></span>
+                                                        <a href="keranjang.php?aksi_qty=tambah&id_menu=<?= $item['id_menu']; ?>" class="btn btn-default btn-xs waves-effect" title="Tambah Jumlah">
+                                                            <i class="material-icons" style="font-size: 14px;">add</i>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                                <td class="text-right" style="vertical-align: middle;">Rp <?= number_format($subtotal, 0, ',', '.'); ?></td>
+                                                <td class="text-center" style="vertical-align: middle;">
                                                     <a href="keranjang.php?hapus=<?= $item['id_menu']; ?>" class="btn btn-danger btn-xs waves-effect" onclick="return confirm('Hapus menu ini dari keranjang?');" title="Hapus">
                                                         <i class="material-icons" style="font-size: 16px;">delete</i>
                                                     </a>
@@ -209,7 +257,7 @@ if (isset($_GET['hapus'])) {
                                 <div class="form-group" id="form_bukti_transfer">
                                     <p><b>Upload Bukti Transfer</b> <small class="col-red">*Wajib jika Transfer</small></p>
                                     
-                                    <!-- INFO REKENING PINDAH KESINI -->
+                                    <!-- INFO REKENING -->
                                     <div class="info-rekening-card">
                                         <div class="bank-item">
                                             <div class="bank-icon"><i class="material-icons" style="font-size: 18px;">account_balance</i></div>
@@ -291,6 +339,6 @@ if (isset($_GET['hapus'])) {
                 }
             });
         });
-    </script>
+    </script> 
 </body>
 </html>
